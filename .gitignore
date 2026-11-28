@@ -11,3 +11,5 @@ __pycache__/
 node_modules/
 
 frontend/public/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo

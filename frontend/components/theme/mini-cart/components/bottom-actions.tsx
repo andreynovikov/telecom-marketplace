@@ -1,0 +1,32 @@
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+// ==============================================================
+
+
+// ==============================================================
+export default function BottomActions({
+  total,
+  handleNavigate
+}: { total: string; handleNavigate: (path: string) => () => void }) {
+  return (
+    <Box sx={{
+      p: 2.5
+    }}>
+        <Button fullWidth color="primary" variant="contained" sx={{
+        /*mb: "0.75rem",*/
+        height: "40px"
+      }} onClick={handleNavigate("/checkout")}>
+          Оформить заказ ({total})
+        </Button>
+
+  {/*
+        <Button fullWidth color="primary" variant="outlined" sx={{
+        height: 40
+      }} onClick={handleNavigate("/cart")}>
+          Перейти в корзину
+        </Button>
+        */
+  }
+      </Box>
+  );
+}

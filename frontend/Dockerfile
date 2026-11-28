@@ -25,7 +25,6 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/.env* ./
-COPY --from=builder --chown=node:node /app/next.config.mjs ./
 COPY --from=builder --chown=node:node /app/startup.sh ./
 USER node
 
