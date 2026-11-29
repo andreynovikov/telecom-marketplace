@@ -1,15 +1,15 @@
 .env*
-files/
-media/
+/files/
+/media/
 logs/
-
-.venv/
-__pycache__/
 
 .docker/
 .next/
 node_modules/
 
-frontend/public/
-frontend/next-env.d.ts
-frontend/*.tsbuildinfo
+/public/
+/next-env.d.ts
+/*.tsbuildinfo
+
+/test-results/
+/playwright-report/

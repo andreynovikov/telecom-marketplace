@@ -1,0 +1,56 @@
+'use client'
+
+import type { ProductImage } from '@/lib/domain'
+
+import { useState } from 'react'
+
+import Avatar from '@mui/material/Avatar'
+
+import { FlexBox, FlexRowCenter } from '@/components/theme/flex-box'
+import LazyImage from '@/components/theme/LazyImage'
+
+import { IconCamera } from '@tabler/icons-react'
+
+export default function ProductImage({ name, images }: { name: string; images: ProductImage[] }) {
+    const [selectedImage, setSelectedImage] = useState(0)
+
+    return (
+        <>
+            <FlexBox sx={{ borderRadius: 3, overflow: "hidden", justifyContent: "center", mb: 6 }}>
+                {images.length > 0 && selectedImage < images.length ? (
+                    <LazyImage
+                        alt={name}
+                        width={images[selectedImage].width}
+                        height={images[selectedImage].height}
+                        loading="eager"
+                        src={`/media${images[selectedImage].src}`}
+                        sx={{
+                            objectFit: "contain"
+                        }} />
+                ) : (
+                    <IconCamera color='grey' size={350} strokeWidth={1.0} />
+                )}
+            </FlexBox>
+
+            {images.length > 1 && (
+                <FlexBox sx={{ overflow: "auto" }}>
+                    {images.map((image, index) => (
+                        <FlexRowCenter
+                            key={index}
+                            sx={{ width: 64, height: 64, minWidth: 64, bgcolor: "white", borderRadius: "10px", ml: index === 0 ? "auto" : 0, mr: index === images.length - 1 ? "auto" : "10px", border: "1px solid", borderColor: selectedImage === index ? "primary.main" : "grey.400" }}
+                            style={{
+                                cursor: "pointer"
+                            }}
+                            onClick={() => setSelectedImage(index)}>
+                            <Avatar
+                                alt={`${name} - ${index + 1}`}
+                                src={`/media${image.src}`}
+                                variant="square"
+                                sx={{ height: 40 }} />
+                        </FlexRowCenter>
+                    ))}
+                </FlexBox>
+            )}
+        </>
+    )
+}

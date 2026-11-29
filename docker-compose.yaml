@@ -1,0 +1,29 @@
+name: simarket
+services:
+  app:
+    container_name: nextjs-simarket
+    image: simarket
+    build:
+      context: ./
+      network: host
+      target: runner
+      tags:
+        - simarket
+    volumes:
+      - ./.docker/:/app/.docker/
+      - ${MEDIA_HOST_FOLDER:-./media}:/data/media
+      - ${FILES_HOST_FOLDER:-./files}:/data/files
+    env_file:
+      - path: ${RUNTIME_ENV_FILE:-.env.runtime}
+        required: false
+    network_mode: host
+    environment:
+      NODE_ENV: production
+      MEDIA_FOLDER: /data/media
+      FILES_FOLDER: /data/files
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthcheck').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
