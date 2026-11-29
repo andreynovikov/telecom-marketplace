@@ -1,11 +1,16 @@
 import 'server-only'
 
 import { cache } from 'react'
-import { auth } from '@/lib/auth'
-import { RequestError } from './input'
+import { headers } from 'next/headers'
+import { getAuth } from '@/lib/auth'
+import { getAccount } from './accounts'
+import { entityId, RequestError } from './input'
 
-// The Auth.js session callback reads the current account and permissions from PostgreSQL.
-export const getViewer = cache(async () => (await auth())?.user ?? null)
+export const getViewer = cache(async () => {
+    const requestHeaders = await headers()
+    const session = await getAuth().api.getSession({ headers: requestHeaders })
+    return session ? getAccount(entityId.parse(session.user.id)) : null
+})
 
 export async function requireViewer() {
     const viewer = await getViewer()

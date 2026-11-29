@@ -9,7 +9,7 @@ import {
     IconLogout
 } from '@tabler/icons-react'
 
-import { logout } from '@/lib/actions'
+import { logout } from '@/lib/auth-client'
 
 export interface DashboardMenuItem {
     type?: 'label' | 'extLink' | 'action'

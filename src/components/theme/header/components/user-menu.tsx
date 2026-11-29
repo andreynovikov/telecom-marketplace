@@ -1,7 +1,5 @@
 'use client'
 
-import type { LoginUser } from '@/lib/domain'
-
 import { useCallback, useEffect, useState } from 'react'
 import { styled } from '@mui/material/styles'
 
@@ -9,7 +7,7 @@ import UserMenuItem from './user-menu-item'
 
 import { IconLayoutDashboard, IconLogout, IconUser } from '@tabler/icons-react'
 
-import { logout } from '@/lib/actions'
+import { logout } from '@/lib/auth-client'
 
 const Wrapper = styled("span", {
     shouldForwardProp: prop => prop !== "open"
@@ -48,7 +46,7 @@ const StyledRoot = styled("div", {
     top: position === "absolute" ? "calc(100% + 0.7rem)" : "0.5rem"
 }));
 
-export default function UserMenu({ user, render }: { user?: LoginUser; render: (onClick: React.MouseEventHandler<HTMLButtonElement>) => React.ReactNode }) {
+export default function UserMenu({ admin, render }: { admin?: boolean; render: (onClick: React.MouseEventHandler<HTMLButtonElement>) => React.ReactNode }) {
     const [open, setOpen] = useState(false);
 
     const onClick = (e: React.MouseEvent) => {
@@ -66,7 +64,7 @@ export default function UserMenu({ user, render }: { user?: LoginUser; render: (
         {render(onClick)}
 
         <StyledRoot open={open} position="absolute">
-            {user?.admin ? (
+            {admin ? (
                 <UserMenuItem href="/admin/contractors/providers" icon={IconLayoutDashboard} title="Панель управления" />
             ) : (
                 <UserMenuItem href="/user/profile" icon={IconUser} title="Профиль" />

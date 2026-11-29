@@ -12,12 +12,12 @@ import NavigationLink, { type NavigationLinkProps } from './nav-link';
 
 import { getContractors } from '@/components/contractor/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 import { MainContainer } from "./styles";
 
 export default async function Navigation() {
-    const session = await auth()
+    const viewer = await getViewer()
     const contractors = await getContractors()
 
     const menus: { title: string; list: NavigationLinkProps[] }[] = [{
@@ -29,7 +29,7 @@ export default async function Navigation() {
         }]
     }]
 
-    if (session?.user.provider)
+    if (viewer?.provider)
         menus.push({
             title: "ПОСТАВЩИК УСЛУГ",
             list: [{
@@ -50,7 +50,7 @@ export default async function Navigation() {
             }]
         })
 
-    if (session?.user.consumer)
+    if (viewer?.consumer)
         menus.push({
             title: "ЗАКАЗЧИК",
             list: [{

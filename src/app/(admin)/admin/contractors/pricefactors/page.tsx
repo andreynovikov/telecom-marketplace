@@ -17,7 +17,7 @@ import PriceFactorRow from '@/components/price-factor/admin/row'
 
 import { getPriceFactors } from '@/components/price-factor/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 const tableHeading = [{
     id: "name",
@@ -34,8 +34,7 @@ const tableHeading = [{
 }];
 
 export default async function PriceFactorList() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const factors = await getPriceFactors()
 

@@ -11,6 +11,7 @@ const password = 'test-password-only-42'
 const suffix = randomUUID().slice(0, 8)
 const adminEmail = `admin-${suffix}@example.test`
 const buyerEmail = `buyer-${suffix}@example.test`
+const legacyLogin = `legacy-${suffix}`
 let product: number
 let contractor: number
 
@@ -19,8 +20,14 @@ test.beforeAll(async () => {
     expect(db.name).toMatch(/_test$/)
     const hash = await bcrypt.hash(createHash('sha256').update(password).digest('hex'), 4)
     await sql`
-        INSERT INTO "user" (name, email, password, admin)
-        VALUES ('Test administrator', ${adminEmail}, ${hash}, true), ('Test buyer', ${buyerEmail}, ${hash}, false)
+        WITH fixtures AS (
+            INSERT INTO "user" (name, email, admin, legacy_login)
+            VALUES ('Test administrator', ${adminEmail}, true, NULL), ('Test buyer', ${buyerEmail}, false, NULL),
+                ('Test legacy account', ${legacyLogin}, false, ${legacyLogin})
+            RETURNING id
+        )
+        INSERT INTO auth_account (user_id, account_id, provider_id, password)
+        SELECT id, id::text, 'credential', ${hash} FROM fixtures
     `
     const [brand] = await sql`INSERT INTO brand (name) VALUES ('Test brand') RETURNING id`
     const [category] = await sql`INSERT INTO productcategory (name, seq) VALUES ('Test category', 1) RETURNING id`
@@ -45,7 +52,7 @@ async function login(page: Page, email: string) {
     await page.locator('input[name=password]').fill(password)
     await page.getByRole('button', { name: 'Войти' }).click()
     await expect.poll(async () => {
-        const response = await page.request.get('/api/auth/session')
+        const response = await page.request.get('/api/auth/get-session')
         return (await response.json())?.user?.email
     }).toBe(email)
 }
@@ -55,6 +62,7 @@ test('legacy password, protected admin, upload, and failed replacement', async (
     const png = await sharp({ create: { width: 80, height: 80, channels: 3, background: '#567' } }).png().toBuffer()
     expect((await page.request.get(endpoint)).status()).toBe(401)
     await login(page, adminEmail)
+    await expect(page).toHaveURL(/\/admin\/contractors\/providers$/)
     await page.goto(`/admin/contractors/${contractor}`)
     await expect(page.getByText('Test provider', { exact: false }).first()).toBeVisible()
     await page.getByRole('button', { name: 'Подтвердить' }).click()
@@ -78,8 +86,13 @@ test('legacy password, protected admin, upload, and failed replacement', async (
     expect((await page.request.get(endpoint).then(result => result.json()))[0].file).toBe(file.file)
 })
 
-test('registration creates an authenticated account through CAPTCHA', async ({ page }) => {
+test('registration creates an authenticated account through CAPTCHA', async ({ page, baseURL }) => {
     const email = `new-${suffix}@example.test`
+    const bypass = await page.request.post('/api/auth/sign-up/email', {
+        headers: { origin: baseURL! },
+        data: { name: 'Test registration', email, password },
+    })
+    expect(bypass.ok()).toBe(false)
     await page.goto('/register')
     await page.locator('input[name=name]').fill('Test registration')
     await page.locator('input[name=email]').fill(email)
@@ -90,13 +103,23 @@ test('registration creates an authenticated account through CAPTCHA', async ({ p
     await page.waitForFunction(() => typeof (document.querySelector('altcha-widget') as HTMLElement & { verify?: unknown })?.verify === 'function')
     await page.locator('altcha-widget').evaluate(element => (element as HTMLElement & { verify: () => Promise<void> }).verify())
     await page.getByRole('button', { name: 'Зарегистрироваться' }).click()
-    await expect.poll(async () => (await page.request.get('/api/auth/session').then(result => result.json()))?.user?.email).toBe(email)
+    await expect.poll(async () => (await page.request.get('/api/auth/get-session').then(result => result.json()))?.user?.email).toBe(email)
+    await expect(page).toHaveURL(/\/user\/profile$/)
+})
+
+test('a legacy login identifier can sign in and its session is revoked on sign-out', async ({ page, baseURL }) => {
+    await login(page, legacyLogin)
+    const { session } = await page.request.get('/api/auth/get-session').then(response => response.json())
+    const logout = await page.request.post('/api/auth/sign-out', { headers: { origin: baseURL! } })
+    expect(logout.ok()).toBeTruthy()
+    expect(await page.request.get('/api/auth/get-session').then(response => response.json())).toBeNull()
+    expect(await sql`SELECT id FROM auth_session WHERE id = ${session.id}`).toHaveLength(0)
 })
 
 test('checkout reads persisted cart and clears it', async ({ page }) => {
     const productPage = await page.goto(`/product/${product}`)
     expect(productPage?.ok()).toBeTruthy()
-    await expect(page.getByRole('heading', { name: 'Test product', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Test product', exact: true, level: 1 })).toBeVisible()
 
     await login(page, buyerEmail)
     const [buyer] = await sql`SELECT id FROM "user" WHERE email = ${buyerEmail}`

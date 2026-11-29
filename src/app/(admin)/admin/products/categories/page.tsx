@@ -10,11 +10,10 @@ import CategoryTree from '@/components/product/category/admin/tree'
 
 import { getCategories } from '@/components/product/category/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 export default async function ProductCategories() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const categories = await getCategories()
 

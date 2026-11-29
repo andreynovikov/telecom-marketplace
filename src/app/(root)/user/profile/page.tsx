@@ -10,21 +10,21 @@ import UserInfo from '@/components/user/info'
 
 import { IconUser } from '@tabler/icons-react'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 export default async function Profile() {
-    const session = await auth()
-    if (!session) redirect('/login')
+    const viewer = await getViewer()
+    if (!viewer) redirect('/login')
 
     return (
         <>
             <DashboardHeader Icon={<IconUser />} title="Мой профиль" buttonText="Редактировать профиль" href="/user/profile/edit" />
-            <UserInfo user={session.user} />
-            {session.user.provider && <ProviderStatus />}
-            {session.user.consumer && (
+            <UserInfo user={viewer} />
+            {viewer.provider && <ProviderStatus />}
+            {viewer.consumer && (
                 <>
                     <ConsumerStatus />
-                    {!session.user.position && (
+                    {!viewer.position && (
                         <Card sx={{ my: 3, px: 4, py: 2 }}>
                             <H5 sx={{ mb: 0.5, fontWeight: 600 }} color="primary.main">Требуется дополнительная информация</H5>
                             <Paragraph color="grey.600">

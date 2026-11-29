@@ -1,5 +1,5 @@
 import { makeSvgIcon } from '@/theme/icons'
-import { useSession } from 'next-auth/react'
+import { authClient } from '@/lib/auth-client'
 
 import Badge from "@mui/material/Badge"
 import IconButton from "@mui/material/IconButton"
@@ -14,14 +14,14 @@ export default function LoginCartButtons({
     toggleDialog,
     toggleSidenav
 }: { toggleDialog: () => void; toggleSidenav: () => void }) {
-    const { data, status } = useSession()
+    const { data } = authClient.useSession()
     const { cart } = useCart()
 
     const ICON_COLOR = { color: "grey.600" }
 
     return <div>
-        {status === "authenticated" ? (
-            <UserMenu user={data?.user} render={handler => <IconButton onClick={e => handler(e)}>
+        {data?.user ? (
+            <UserMenu admin={data.user.admin} render={handler => <IconButton onClick={e => handler(e)}>
                 {makeSvgIcon(IconUser, { sx: ICON_COLOR })}
             </IconButton>} />
 

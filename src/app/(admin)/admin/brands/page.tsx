@@ -17,7 +17,7 @@ import BrandRow from '@/components/brand/admin/row'
 
 import { getBrands } from '@/components/brand/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 const tableHeading = [{
     id: "name",
@@ -30,8 +30,7 @@ const tableHeading = [{
 }];
 
 export default async function BrandList() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const brands = await getBrands()
 

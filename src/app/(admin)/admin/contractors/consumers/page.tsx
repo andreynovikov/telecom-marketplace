@@ -17,7 +17,7 @@ import { ConsumerRow } from '@/components/contractor/admin/row'
 
 import { getContractors } from '@/components/contractor/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 const tableHeading = [{
     id: "name",
@@ -46,8 +46,7 @@ const tableHeading = [{
 }];
 
 export default async function ConsumerList() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const contractors = await getContractors([{ field: 'kind', value: 2 }])
 

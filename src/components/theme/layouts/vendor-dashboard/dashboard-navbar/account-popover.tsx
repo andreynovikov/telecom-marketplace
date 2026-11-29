@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useSession } from 'next-auth/react'
+import { authClient, logout } from '@/lib/auth-client'
 
 // MUI
 
@@ -13,8 +13,6 @@ import IconButton from "@mui/material/IconButton";
 // GLOBAL CUSTOM COMPONENTS
 
 import { H6, Small } from "@/components/theme/Typography";
-
-import { logout } from '@/lib/actions'
 
 // STYLED COMPONENT
 
@@ -29,7 +27,7 @@ export default function AccountPopover() {
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const open = Boolean(anchorEl);
 
-  const { data: session } = useSession()
+  const { data: session } = authClient.useSession()
 
   const handleClose = () => setAnchorEl(null);
 
@@ -85,7 +83,7 @@ export default function AccountPopover() {
               pt: 1
             }}>
             <H6>{ session?.user?.name }</H6>
-            { session?.user?.role === 'admin' && <Small color="grey.500">админ</Small> }
+            { session?.user?.admin && <Small color="grey.500">админ</Small> }
           </Box>
 
           <Divider />

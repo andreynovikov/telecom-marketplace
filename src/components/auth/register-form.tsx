@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useActionState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -14,11 +14,21 @@ import BazaarTextField from '@/components/theme/BazaarTextField'
 import BoxLink from "@/components/theme/pages-sections/sessions/components/box-link";
 
 import { register } from '@/lib/actions'
+import { authClient } from '@/lib/auth-client'
 import type {} from 'altcha/types/react'
 
 export default function SignUpForm() {
     const [agreement, setAgreement] = useState(false)
-    const [result, dispatch] = useActionState(register, undefined)
+    const router = useRouter()
+    const { refetch } = authClient.useSession()
+    const [result, dispatch, pending] = useActionState(async (_state: unknown, formData: FormData) => {
+        const result = await register(formData)
+        if (!result.error) {
+            if (result.signedIn) await refetch()
+            router.push(result.signedIn ? '/login/redirect' : '/login')
+        }
+        return result
+    }, {})
     const { visiblePassword, togglePasswordVisible } = usePasswordVisible()
     const searchParams = useSearchParams()
     const as = searchParams.get('as')
@@ -120,7 +130,7 @@ export default function SignUpForm() {
                     } />
             </Box>
 
-            <Button fullWidth type="submit" color="primary" variant="contained" size="large" disabled={!agreement}>
+            <Button fullWidth type="submit" color="primary" variant="contained" size="large" disabled={!agreement || pending}>
                 Зарегистрироваться
             </Button>
         </form>

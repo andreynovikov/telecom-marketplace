@@ -17,7 +17,7 @@ import UserRow from '@/components/user/admin/row'
 
 import { getUsers } from '@/components/user/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 const tableHeading = [{
     id: "email",
@@ -42,8 +42,7 @@ const tableHeading = [{
 }];
 
 export default async function UserList() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const users = await getUsers()
 

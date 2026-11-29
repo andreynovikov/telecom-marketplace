@@ -80,10 +80,6 @@ export interface MarketplaceUser {
     admin: boolean
 }
 
-export interface LoginUser extends MarketplaceUser {
-    role: 'admin' | 'user'
-}
-
 export interface Contractor extends Brand {
     kind: number
     status: number

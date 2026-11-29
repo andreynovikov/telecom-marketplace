@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 import sql from '@/lib/db'
-import { getAccount, hashPassword, profileFields } from '@/lib/server/accounts'
+import { createLocalAccount, hashPassword, profileFields, saveCredentialPassword } from '@/lib/server/accounts'
 import { requireAdmin, requireViewer } from '@/lib/server/viewer'
 import { entityId, errorMessage, formText, requiredText, RequestError } from '@/lib/server/input'
 import type { ActionResult, Contractor, EntityId, MarketplaceUser } from '@/lib/domain'
@@ -23,15 +23,6 @@ export async function getUsers() {
     return sql<MarketplaceUser[]>`SELECT ${profileFields} FROM "user" ORDER BY id`
 }
 
-export async function getUser(userId: EntityId) {
-    const actor = await requireViewer()
-    const id = entityId.parse(userId)
-    if (!actor.admin && actor.id !== id) throw new RequestError('Доступ запрещён', 403)
-    const user = await getAccount(id)
-    if (!user) throw new RequestError('Пользователь не найден', 404)
-    return user
-}
-
 export async function getUserContractors(userId: EntityId) {
     await requireAdmin()
     return sql<Pick<Contractor, 'id' | 'status'>[]>`
@@ -44,13 +35,11 @@ export async function createUser(_currentState: unknown, formData: FormData): Pr
     try {
         await requireAdmin()
         const values = userSchema.parse(Object.fromEntries(formData))
-        const password = await hashPassword(z.string().min(1).parse(values.password))
-        const [data] = await sql<MarketplaceUser[]>`
-            INSERT INTO "user" (name, email, phone, position, password, provider, consumer, admin)
-            VALUES (${values.name}, ${values.email}, ${values.phone ?? null}, ${values.position ?? null}, ${password},
-                ${Boolean(values.provider)}, ${Boolean(values.consumer)}, ${Boolean(values.admin)})
-            RETURNING ${profileFields}
-        `
+        const passwordHash = await hashPassword(z.string().min(1).parse(values.password))
+        const data = await sql.begin(transaction => createLocalAccount(transaction, {
+            ...values, passwordHash, provider: Boolean(values.provider), consumer: Boolean(values.consumer),
+            admin: Boolean(values.admin),
+        }))
         return { success: true, data }
     } catch (error) {
         return { success: false, error: errorMessage(error) }
@@ -63,16 +52,23 @@ export async function updateUser(userId: EntityId, _currentState: unknown, formD
         const id = entityId.parse(userId)
         if (!actor.admin && actor.id !== id) throw new RequestError('Доступ запрещён', 403)
         const values = userSchema.parse(Object.fromEntries(formData))
-        const password = values.password ? await hashPassword(values.password) : null
-        const [data] = await sql<MarketplaceUser[]>`
-            UPDATE "user" SET name = ${values.name}, email = ${values.email}, phone = ${values.phone ?? null},
-                position = ${values.position ?? null}, password = coalesce(${password}, password),
-                provider = CASE WHEN ${actor.admin} THEN ${Boolean(values.provider)} ELSE provider END,
-                consumer = CASE WHEN ${actor.admin} THEN ${Boolean(values.consumer)} ELSE consumer END,
-                admin = CASE WHEN ${actor.admin && id !== 1} THEN ${Boolean(values.admin)} ELSE admin END
-            WHERE id = ${id} RETURNING ${profileFields}
-        `
-        if (!data) throw new RequestError('Пользователь не найден', 404)
+        const passwordHash = values.password ? await hashPassword(values.password) : null
+        const email = values.email.toLowerCase()
+        const data = await sql.begin(async transaction => {
+            const [updated] = await transaction<MarketplaceUser[]>`
+                UPDATE "user" SET name = ${values.name}, email = ${email}, phone = ${values.phone ?? null},
+                    position = ${values.position ?? null}, updated_at = now(),
+                    email_verified = (email = ${email}) AND email_verified,
+                    legacy_login = CASE WHEN email = ${email} THEN legacy_login END,
+                    provider = CASE WHEN ${actor.admin} THEN ${Boolean(values.provider)} ELSE provider END,
+                    consumer = CASE WHEN ${actor.admin} THEN ${Boolean(values.consumer)} ELSE consumer END,
+                    admin = CASE WHEN ${actor.admin && id !== 1} THEN ${Boolean(values.admin)} ELSE admin END
+                WHERE id = ${id} RETURNING ${profileFields}
+            `
+            if (!updated) throw new RequestError('Пользователь не найден', 404)
+            if (passwordHash) await saveCredentialPassword(transaction, id, passwordHash)
+            return updated
+        })
         return { success: true, data }
     } catch (error) {
         if (error instanceof z.ZodError) return { success: false, errors: z.flattenError(error).fieldErrors }

@@ -17,7 +17,7 @@ import ProductRow from '@/components/product/admin/row'
 
 import { getProducts } from '@/components/product/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 const tableHeading = [{
     id: "code",
@@ -58,9 +58,8 @@ const tableHeading = [{
 }];
 
 export default async function ProductList() {
-    const session = await auth()
 
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const products = await getProducts()
 

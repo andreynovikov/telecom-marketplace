@@ -17,7 +17,7 @@ import ServiceRow from '@/components/service/admin/row'
 
 import { getServices } from '@/components/service/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 const tableHeading = [{
     id: "name",
@@ -38,8 +38,7 @@ const tableHeading = [{
 }];
 
 export default async function ServiceList() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const services = await getServices()
 

@@ -8,11 +8,10 @@ import CategoryTree from '@/components/service/category/admin/tree'
 
 import { getCategories } from '@/components/service/category/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 export default async function ServiceCategories() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") return <div>Not authenticated</div>
+    if (!(await getViewer())?.admin) return <div>Not authenticated</div>
 
     const categories = await getCategories()
 

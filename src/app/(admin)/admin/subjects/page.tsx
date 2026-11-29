@@ -11,7 +11,7 @@ import Scrollbar from '@/components/theme/scrollbar'
 
 import { StyledTableHeaderCell, StyledTableRow, StyledTableCell } from '@/components/theme/pages-sections/vendor-dashboard/styles'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 import { getSubjects } from '@/components/subject/queries'
 
@@ -27,8 +27,7 @@ const tableHeading = [{
 
 export default async function SubjectList() {
     const subjects = await getSubjects()
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     return (
         <PageWrapper title="Субъекты">

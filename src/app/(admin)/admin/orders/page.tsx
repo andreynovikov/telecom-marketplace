@@ -16,7 +16,7 @@ import { OrderRow } from '@/components/order/admin/row'
 
 import { getOrders } from '@/components/order/queries'
 
-import { auth } from '@/lib/auth'
+import { getViewer } from '@/lib/server/viewer'
 
 const tableHeading = [{
     id: "id",
@@ -41,8 +41,7 @@ const tableHeading = [{
 }]
 
 export default async function OrderList() {
-    const session = await auth()
-    if (session?.user?.role !== "admin") redirect('/login')
+    if (!(await getViewer())?.admin) redirect('/login')
 
     const orders = await getOrders()
 

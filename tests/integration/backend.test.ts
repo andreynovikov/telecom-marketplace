@@ -18,8 +18,8 @@ before(async () => {
     assert.match(name, /_test$/, 'Integration tests require a disposable test database')
     const suffix = randomUUID()
     const users = await sql<{ id: number }[]>`
-        INSERT INTO "user" (name, email, password)
-        VALUES ('Buyer', ${'buyer-' + suffix}, 'fixture'), ('Other buyer', ${'stranger-' + suffix}, 'fixture') RETURNING id
+        INSERT INTO "user" (name, email)
+        VALUES ('Buyer', ${'buyer-' + suffix}), ('Other buyer', ${'stranger-' + suffix}) RETURNING id
     `
     buyer = users[0].id
     stranger = users[1].id

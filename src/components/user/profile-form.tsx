@@ -2,38 +2,24 @@
 
 import type { MarketplaceUser } from '@/lib/domain'
 
-import { useState, useEffect, useActionState } from 'react'
-import { useSession } from 'next-auth/react'
+import { useActionState } from 'react'
+import { authClient } from '@/lib/auth-client'
 
 import Alert from '@mui/material/Alert'
 import Grid from '@mui/material/Grid'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 
-import { getUser, updateUser } from '@/components/user/queries'
+import { updateUser } from '@/components/user/queries'
 
-export default function ProfileForm() {
-    const [userId, setUserId] = useState<number>()
-    const [data, setData] = useState<Partial<MarketplaceUser>>({})
-
-    const updateUserWithId = (state: unknown, formData: FormData) =>
-        userId ? updateUser(userId, state, formData) : Promise.resolve({ success: false })
-
-    const [state, dispatch] = useActionState(updateUserWithId, { success: true })
-    const { data: session, update: updateSession } = useSession()
-
-    useEffect(() => {
-        if (session?.user)
-            setUserId(session.user.id)
-    }, [session])
-
-    useEffect(() => {
-        if (state.success && userId)
-            getUser(userId).then((result) => {
-                setData(result)
-                updateSession({ ...session, user: { ...session?.user, ...result } })
-            })
-    }, [state, userId])
+export default function ProfileForm({ user }: { user: MarketplaceUser }) {
+    const { refetch } = authClient.useSession()
+    const [state, dispatch, pending] = useActionState(async (state: unknown, formData: FormData) => {
+        const result = await updateUser(user.id, state, formData)
+        if (result.success) void refetch()
+        return result
+    }, { success: true })
+    const data = state.data ?? user
 
     return (
         <form action={dispatch}>
@@ -81,7 +67,7 @@ export default function ProfileForm() {
                 </Grid>
 
                 <Grid size={12}>
-                    <Button type="submit" variant="contained" color="primary">
+                    <Button type="submit" variant="contained" color="primary" disabled={pending}>
                         Сохранить
                     </Button>
                     {!state.success && (
