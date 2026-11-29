@@ -1,18 +1,12 @@
 "use client";
 
 import { styled}  from "@mui/material/styles";
-export const StyledRoot = styled("div")(({
-  theme
-}) => ({
+export const StyledRoot = styled("div")({
   paddingBlock: 8,
-  ".links": {
-    gap: 16,
-    paddingTop: 16,
+  ".about-links a": {
     display: "flex",
-    paddingBottom: 8,
-    "a:hover": {
-      color: theme.palette.primary.main,
-      transition: "all 300ms ease-in-out"
-    }
+    alignItems: "center",
+    minHeight: 44,
+    paddingInlineStart: "0.6rem",
   }
-}));
+});

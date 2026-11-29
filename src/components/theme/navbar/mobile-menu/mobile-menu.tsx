@@ -15,6 +15,7 @@ import Scrollbar from "@/components/theme/scrollbar"
 import { renderLevels } from "./render-levels"
 // NAVIGATION DATA LIST
 
+import { aboutNavigation } from '../about-navigation'
 import { getCategories as getServiceCategories } from '@/components/service/category/queries'
 import { getServices } from '@/components/service/queries'
 import { getCategories as getProductCategories } from '@/components/product/category/queries'
@@ -49,16 +50,7 @@ export default function MobileMenu() {
           name: 'Товары',
           children: productsTree
         },
-        {
-          name: 'О нас',
-          children: [{
-            name: 'Контакты',
-            path: '/legal/contacts'
-          }, {
-            name: 'Политика конфиденциальности',
-            path: '/legal/privacy-policy'
-          }]
-        }
+        aboutNavigation,
       ])
     })()
   }, [])
@@ -69,7 +61,7 @@ export default function MobileMenu() {
 
   return (
     <Fragment>
-      <IconButton onClick={() => setOpenDrawer(true)} sx={{
+      <IconButton aria-label="Открыть меню" onClick={() => setOpenDrawer(true)} sx={{
         flexShrink: 0,
         color: "grey.600"
       }}>

@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import Box from '@mui/material/Box'
 import Link from 'next/link'
 
 import StickyWrapper from '@/components/theme/sticky-wrapper'
@@ -16,10 +16,13 @@ export const metadata = { metadataBase: new URL('https://simarket.online') }
 export default function HomeLayout({
     children
 }: { children: React.ReactNode }) {
-    const Sidebar = <Fragment>
+    const Sidebar = <Box sx={{
+        display: 'grid',
+        gridTemplateRows: 'minmax(0, 1fr) auto',
+        height: 'calc(100dvh - 120px)',
+    }}>
         <Scrollbar autoHide clickOnTrack={false} sx={{
             overflowX: "hidden",
-            height: "calc(100dvh - (120px + 87px))"
         }}>
             <H5 sx={{my: 1}}>Услуги</H5>
             <ServiceSidebarMenu />
@@ -27,7 +30,7 @@ export default function HomeLayout({
             <ProductSidebarMenu />
         </Scrollbar>
         <Footer />
-    </Fragment>
+    </Box>
 
     return <div className="bg-white">
         <StickyHeader scrollDistance={70} />
