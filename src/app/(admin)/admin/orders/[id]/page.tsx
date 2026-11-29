@@ -1,93 +1,70 @@
-import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import Grid from '@mui/material/Grid'
-import InputLabel from '@mui/material/InputLabel'
-import MenuItem from '@mui/material/MenuItem'
-import FormControl from '@mui/material/FormControl'
-import Select from '@mui/material/Select'
-import TextField from '@mui/material/TextField'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { IconArrowLeft } from '@tabler/icons-react'
+import { getOrder } from '@/components/order/queries'
+import { MutationForm } from '@/components/admin/mutation-form'
+import { PageHeading } from '@/components/admin/page-heading'
+import { StatusBadge } from '@/components/admin/status-badge'
+import { Button, Field, Select, Textarea } from '@/components/admin/ui'
+import { requireAdminPage } from '@/lib/admin/lists'
+import { saveOrderDetails } from '@/lib/admin/records'
+import { money, orderStatuses } from '@/lib/admin/tables'
+import { entityId, RequestError } from '@/lib/server/input'
 
-import PageWrapper from '@/components/theme/pages-sections/vendor-dashboard/page-wrapper'
-
-import OrderedProduct from '@/components/order/admin/product'
-import TotalSummary from '@/components/order/admin/total'
-
-import { getOrder, updateOrder } from '@/components/order/queries'
-import { statuses } from '@/components/order/admin'
-
-import moment from 'moment'
-
-export default async function Order(props: { params: Promise<{ id: string }> }) {
-    const params = await props.params
-    const order = await getOrder(params.id)
-
-    async function handleFormAction(formData: FormData) {
-        'use server'
-
-        const values: Record<string, unknown> = {}
-        for (const key of formData.keys()) {
-            if (key.startsWith('$')) // nextjs action fields
-                continue
-            values[key] = formData.get(key)
-        }
-        console.log(values)
-
-        const result = await updateOrder(order.id, values)
-        if (!result.success)
-            throw new Error(String(result.error))
+async function readOrder(id: number) {
+    try {
+        return await getOrder(id)
+    } catch (error) {
+        if (error instanceof RequestError && error.status === 404) notFound()
+        throw error
     }
+}
 
-    return (
-        <PageWrapper title={`Заказ №${order.id} от ${moment(order.created).format('L LT')}`}>
-            <form action={handleFormAction}>
-                <Grid container spacing={3}>
-                    <Grid size={12}>
-                        <Card sx={{ p: 3 }}>
-                            <Grid container spacing={3}>
-                                <Grid size={{ sm: 3, xs: 12 }}>
-                                    <FormControl fullWidth margin="dense">
-                                        <InputLabel id="status-select-label">Статус</InputLabel>
-                                        <Select
-                                            labelId="status-select-label"
-                                            name="status"
-                                            size="small"
-                                            defaultValue={order.status}
-                                            label="Статус"
-                                        >
-                                            {Object.keys(statuses).map((status) => (
-                                                <MenuItem key={status} value={status}>{statuses[Number(status)]}</MenuItem>
-                                            ))}
-                                        </Select>
-                                    </FormControl>
-                                </Grid>
-                                <Grid size={{ sm: 9, xs: 12 }}>
-                                    <TextField
-                                        fullWidth
-                                        multiline
-                                        name="comment"
-                                        label="Комментарий покупателя"
-                                        type="text"
-                                        variant="outlined"
-                                        margin="dense"
-                                        maxRows={5}
-                                        defaultValue={order.comment} />
-                                </Grid>
-                                <Grid size={12}>
-                                    {order.items.map((item, index) => <OrderedProduct item={item} key={index} />)}
-                                </Grid>
-                            </Grid>
-                        </Card>
-                    </Grid>
-                    <Grid size={12}>
-                        <TotalSummary total={order.total} />
-                    </Grid>
-                    <Grid size={12}>
-                        <Button type="submit" variant="contained" color="primary">
-                            Сохранить
-                        </Button>
-                    </Grid>
-                </Grid>
-            </form>
-        </PageWrapper>
-    )
+const formatOrderDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+
+export default async function Order({ params }: { params: Promise<{ id: string }> }) {
+    await requireAdminPage()
+    const id = entityId.safeParse((await params).id)
+    if (!id.success) notFound()
+    const order = await readOrder(id.data)
+    return <>
+        <PageHeading title={'Заказ №' + order.id} description={formatOrderDate.format(new Date(order.created + 'Z'))}
+            action={<Button asChild variant="outline"><Link href="/admin/orders"><IconArrowLeft aria-hidden />К заказам</Link></Button>} />
+        <div className="admin-details">
+            <section className="admin-card admin-section">
+                <h2>Состав заказа</h2>
+                <ul className="admin-item-list">
+                    {order.items.map(item => <li key={item.id}>
+                        <div>
+                            <Link className="admin-record-link" href={'/product/' + item.product.id}>{item.product.name}</Link>
+                            <div className="admin-muted">{item.product.code} · {money(item.price)}</div>
+                        </div>
+                        <div className="adm:text-right">{money(item.cost * item.quantity)}<div className="admin-muted">{item.quantity} шт.</div></div>
+                    </li>)}
+                </ul>
+            </section>
+            <aside className="admin-stack adm:content-start">
+                <section className="admin-card admin-section">
+                    <h2>Итого</h2>
+                    <p className="admin-order-total">{money(order.total)}</p>
+                </section>
+                <section className="admin-card admin-section">
+                    <h2>Данные заказа</h2>
+                    <div className="adm:mb-3"><StatusBadge list="orders" status={order.status} /></div>
+                    <MutationForm action={saveOrderDetails.bind(null, order.id)}>
+                        <div className="admin-stack">
+                            <Field label="Статус">
+                                <Select name="status" defaultValue={order.status}>
+                                    {Object.entries(orderStatuses).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+                                </Select>
+                            </Field>
+                            <Field label="Комментарий покупателя">
+                                <Textarea name="comment" rows={4} defaultValue={order.comment ?? ''} />
+                            </Field>
+                        </div>
+                    </MutationForm>
+                </section>
+            </aside>
+        </div>
+    </>
 }

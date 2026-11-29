@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation'
 import { getViewer } from '@/lib/server/viewer'
-import VendorDashboardLayout from '@/components/theme/layouts/vendor-dashboard'
+import { AdminShell } from '@/components/admin/shell'
+import './admin.css'
 
-const Layout = async ({ children }: { children: React.ReactNode }) => {
-    if (!(await getViewer())?.admin) redirect('/login')
-    return <VendorDashboardLayout>{children}</VendorDashboardLayout>
+export default async function Layout({ children }: { children: React.ReactNode }) {
+    const viewer = await getViewer()
+    if (!viewer?.admin) redirect('/login')
+    return <AdminShell name={viewer.name} email={viewer.email}>{children}</AdminShell>
 }
-
-export default Layout
