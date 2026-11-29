@@ -21,7 +21,11 @@ Set `BETTER_AUTH_SECRET` to a secret of at least 32 characters and `BETTER_AUTH_
 
 Set `ALTCHA_HMAC_KEY` and absolute `MEDIA_FOLDER` and `FILES_FOLDER` paths. Set `MAX_UPLOAD_BYTES` to match the existing deployment and configure the proxy to accept that size plus multipart overhead. The default file limit is 25 MiB.
 
+Set `YANDEX_MAPS_API_KEY` in the runtime environment to enable the interactive map on the Contacts page. Use a browser key for Yandex Maps JavaScript API v3 and list the storefront domain and any development hostname in its HTTP Referer restrictions. When the key is unset, the page provides a link to the office in Yandex Maps. [Yandex Maps API key setup](https://yandex.com/maps-api/docs/js-api/quickstart.html)
+
 Restore the deployment's static assets into `public/` before building the Docker image. Use `npm ci`, `npm run typecheck`, `npm run lint`, and `npm run build`. The build can run before runtime settings are supplied. For integration and Playwright verification, use a disposable database ending in `_test` and disposable storage directories. Apply the migrations and run `npm run test:integration`. Start the app on localhost port 3100 with the same runtime settings, install the Playwright Chromium browser if needed, and run `npm run test:e2e`. `CHROMIUM_PATH` can point to an installed Chromium executable.
+
+To run the map browser tests with the API stubbed, set `YANDEX_MAPS_API_KEY` to a placeholder in both the local test app and the Playwright process. Run `npm run test:e2e -- tests/e2e/contacts-map.spec.ts`.
 
 ## Host cutover
 
