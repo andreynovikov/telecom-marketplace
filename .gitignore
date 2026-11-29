@@ -2,6 +2,7 @@
 /files/
 /media/
 logs/
+/TODO.md
 
 .docker/
 .next/
