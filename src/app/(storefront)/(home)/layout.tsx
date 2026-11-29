@@ -11,6 +11,8 @@ import ServiceSidebarMenu from '@/components/service/menu'
 import StickyHeader from '@/components/ui/sticky-header'
 import { H5 } from '@/components/theme/Typography'
 
+export const metadata = { metadataBase: new URL('https://simarket.online') }
+
 export default function HomeLayout({
     children
 }: { children: React.ReactNode }) {

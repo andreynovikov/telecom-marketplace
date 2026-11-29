@@ -1,6 +1,6 @@
 'use client'
 
-import type { ProductSummary } from '@/lib/domain'
+import type { ProductCardItem } from '../product-pagination'
 
 import Button from '@mui/material/Button'
 // import ButtonBase from "@mui/material/ButtonBase"
@@ -16,7 +16,7 @@ import { PriceText } from './styles'
 
 import { currency } from '@/lib'
 
-export default function ProductCardShopping(props: { product: ProductSummary }) {
+export default function ProductCardShopping(props: { product: ProductCardItem }) {
     const { product } = props
 
     const {

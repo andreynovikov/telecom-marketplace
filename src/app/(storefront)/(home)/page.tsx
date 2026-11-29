@@ -1,15 +1,21 @@
-import Grid from '@mui/material/Grid'
+import { notFound } from 'next/navigation'
 
 import { Paragraph } from '@/components/theme/Typography'
+import InfiniteProductList from '@/components/product/infinite-product-list'
+import { parseProductPage, productPageHref } from '@/components/product/product-pagination'
+import { getProductPage } from '@/lib/server/product-pages'
 
-import ProductCard from '@/components/product/product-card'
+export async function generateMetadata({ searchParams }: PageProps<'/'>) {
+    const page = parseProductPage((await searchParams).page)
+    return page === null ? {} : { alternates: { canonical: productPageHref('/', page) } }
+}
 
-import { getProducts } from '@/components/product/queries'
+export default async function Index({ searchParams }: PageProps<'/'>) {
+    const page = parseProductPage((await searchParams).page)
+    if (page === null) notFound()
 
-export const revalidate = 0
-
-export default async function Index() {
-    const products = await getProducts()
+    const products = await getProductPage(page)
+    if (!products) notFound()
 
     return (
         <div className="mb-4">
@@ -17,11 +23,7 @@ export default async function Index() {
                 Все товары
             </Paragraph>
 
-            <Grid container spacing={3}>
-                {products.map(product => <Grid key={product.id} size={{ xl: 3, md: 4, sm: 6, xs: 12 }}>
-                    <ProductCard product={product} />
-                </Grid>)}
-            </Grid>
+            <InfiniteProductList key={page} path="/" page={page} initial={products} />
         </div>
     )
 }

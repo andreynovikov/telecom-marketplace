@@ -3,27 +3,37 @@ import Link from 'next/link'
 
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Grid from '@mui/material/Grid'
 
 import { FlexBetween } from '@/components/theme/flex-box'
 import { Paragraph } from '@/components/theme/Typography'
 
-import ProductCard from '@/components/product/product-card'
-
-import { getProducts } from '@/components/product/queries'
 import { getCategory } from '@/components/product/category/queries'
+import InfiniteProductList from '@/components/product/infinite-product-list'
+import { parseProductPage, productPageHref } from '@/components/product/product-pagination'
+import { entityId } from '@/lib/server/input'
+import { getProductPage } from '@/lib/server/product-pages'
 
-export default async function Products(props: { params: Promise<{ id: string }> }) {
-    const params = await props.params
-    const { id } = params
+type CategoryPageProps = PageProps<'/category/[id]'>
 
-    const category = await getCategory(id)
-    if (!category) notFound()
+export async function generateMetadata({ params, searchParams }: CategoryPageProps) {
+    const [route, query] = await Promise.all([params, searchParams])
+    const id = entityId.safeParse(route.id)
+    const page = parseProductPage(query.page)
+    if (!id.success || page === null) return {}
 
-    const products = await getProducts([{
-        field: 'category_id',
-        value: id
-    }])
+    return { alternates: { canonical: productPageHref(`/category/${id.data}`, page) } }
+}
+
+export default async function Products({ params, searchParams }: CategoryPageProps) {
+    const [route, query] = await Promise.all([params, searchParams])
+    const id = entityId.safeParse(route.id)
+    const page = parseProductPage(query.page)
+    if (!id.success || page === null) notFound()
+
+    const [category, products] = await Promise.all([getCategory(id.data), getProductPage(page, id.data)])
+    if (!category || !products) notFound()
+
+    const path = `/category/${category.id}`
 
     return (
         <div className="mb-4">
@@ -38,18 +48,14 @@ export default async function Products(props: { params: Promise<{ id: string }> 
                 </Link>
             </FlexBetween>
 
-            <Grid container spacing={3}>
-                {products.map(product => <Grid key={product.id} size={{ xl: 3, md: 4, sm: 6, xs: 12 }}>
-                    <ProductCard product={product} />
-                </Grid>)}
-            </Grid>
+            <InfiniteProductList key={productPageHref(path, page)} path={path} category={category.id} page={page} initial={products} />
             <Box
                 sx={{
                     display: "flex",
                     justifyContent: "flex-end",
                     mt: 3
                 }}>
-                <Link href={`/export/products?category=${id}`} passHref>
+                <Link href={`/export/products?category=${category.id}`} passHref>
                     <Button variant="outlined" size="small" color="secondary" sx={{ textTransform: "none" }}>
                         Скачать в виде таблицы
                     </Button>
@@ -57,11 +63,4 @@ export default async function Products(props: { params: Promise<{ id: string }> 
             </Box>
         </div>
     )
-}
-
-export const revalidate = 60
-export const dynamicParams = true
-
-export function generateStaticParams() {
-    return []
 }
