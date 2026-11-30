@@ -17,7 +17,7 @@ RUN npm run build
 
 FROM base AS runner
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends fonts-open-sans \
+    && apt-get install -y --no-install-recommends fontconfig fonts-open-sans \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
